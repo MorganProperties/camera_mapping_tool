@@ -344,6 +344,16 @@ header h1 {
     height: 100%;
 }
 
+.pin-icon-img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 2px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
 .camera-pin .pin-icon {
     transform-origin: center center;
     transition: transform 0.15s ease-out;

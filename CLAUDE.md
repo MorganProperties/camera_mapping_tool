@@ -12,14 +12,18 @@ Open `index.html` directly in a browser (works with `file://` protocol). No buil
 
 ## Architecture
 
-The entire application lives in a single IIFE in `js/app.js`. There are six classes, each managing a distinct concern:
+The application is split into separate files under `js/`, each wrapped in an IIFE and sharing state via the `window.CMT` namespace (for `file://` compatibility — no ES modules). Scripts are loaded in dependency order in `index.html`.
 
-- **`App`** — Top-level orchestrator. Wires together all managers, sets up toolbar button handlers, and handles project save/load (JSON files with embedded base64 image data).
-- **`MapManager`** — Owns the pannable/zoomable canvas. Handles coordinate transforms between screen and image space (`screenToImageCoords`). Delegates click events to callbacks (`onPinPlacement`, `onConnectionPointPlacement`) based on the current mode (`select`, `pan`, `add-drop`, `add-camera`, `add-connection`).
-- **`PinManager`** — Manages the array of pin objects (drops and cameras). Handles pin rendering (inline SVG icons), drag-to-move, selection, and FOV cone rendering/dragging for cameras. Each camera pin has a visual FOV cone with draggable handles for angle, spread, and range.
-- **`ConnectionManager`** — Manages point-to-point connection lines rendered in an SVG overlay. Supports endpoint snapping (within `snapDistance` of 15 image-px) and a two-click creation flow with a preview line.
-- **`BudgetManager`** — Computes cost summaries from camera prices, labor cost per camera, and cost per connection. Updates the sidebar budget panel DOM directly.
-- **`UIManager`** — Manages the sidebar: pin/connection list, properties panel (name, price, linked drop, FOV controls), delete confirmation modal, and keyboard shortcut (Delete/Backspace).
+### File structure
+
+- **`js/config.js`** — Shared globals (`DEFAULT_CAMERA_PRICE`, `DEFAULT_SWITCH_PRICE`, etc.) and helper functions (`isCameraType`, `isAccessControlType`) on `window.CMT`.
+- **`js/MapManager.js`** — Owns the pannable/zoomable canvas. Handles coordinate transforms between screen and image space (`screenToImageCoords`). Delegates click events to callbacks based on the current mode.
+- **`js/ConnectionManager.js`** — Manages point-to-point connection lines rendered in an SVG overlay. Supports endpoint snapping (within `snapDistance` of 15 image-px) and a two-click creation flow with a preview line.
+- **`js/BuildingManager.js`** — Manages free-form building polygons and rectangles. Provides point-in-polygon testing for pin-to-building association.
+- **`js/PinManager.js`** — Manages all pin types (drops, cameras, switches, NVRs, access control). Handles pin rendering (inline SVG icons), drag-to-move, selection, and FOV cone rendering/dragging for cameras.
+- **`js/BudgetManager.js`** — Computes cost summaries from equipment prices and connection costs. Updates the sidebar budget panel DOM directly.
+- **`js/UIManager.js`** — Manages the sidebar: pin/connection/building list, properties panel, delete confirmation modal, and keyboard shortcuts.
+- **`js/main.js`** — Top-level `App` class orchestrator. Wires together all managers, sets up toolbar button handlers, handles project save/load, CSV/PDF export, and phase management. Initializes on `DOMContentLoaded`.
 
 ### Rendering layers (in `index.html` inside `#mapCanvas`)
 
@@ -40,8 +44,8 @@ Toggle buttons on the toolbar add/remove CSS classes (`hide-drops`, `hide-camera
 
 ## Key Conventions
 
-- No modules — the IIFE pattern is intentional for `file://` compatibility.
+- No ES modules — each file uses an IIFE and the `window.CMT` namespace for `file://` compatibility.
 - Pin IDs use `${type}-${Date.now()}` format.
 - Coordinates are always in image-space (pixels relative to the uploaded image's natural dimensions).
-- The global `DEFAULT_CAMERA_PRICE` variable is shared between `PinManager` and `BudgetManager`.
+- Global defaults (e.g. `CMT.DEFAULT_CAMERA_PRICE`) are defined in `config.js` and shared across managers.
 - CSS uses a dark navy/blue color scheme with specific hex values (`#0a1628`, `#0f2847`, `#1e4976`, `#38bdf8`, `#7dd3fc`).
