@@ -37,6 +37,7 @@
             this.projectName = '';
             this.phases = [];
             this.phaseFilters = {};
+            this.pendingCustomData = null;
 
             this.init();
         }
@@ -61,6 +62,7 @@
             document.getElementById('addNvrBtn').addEventListener('click', () => this.setMode('add-nvr'));
             document.getElementById('addAccessControlBtn').addEventListener('click', () => this.setMode('add-access-control'));
             document.getElementById('addExistingAccessControlBtn').addEventListener('click', () => this.setMode('add-existing-access-control'));
+            document.getElementById('addCustomBtn').addEventListener('click', () => this.openCustomPinModal());
             document.getElementById('addBuildingBtn').addEventListener('click', () => this.setMode('add-building'));
             document.getElementById('addBuildingRectBtn').addEventListener('click', () => this.setMode('add-building-rect'));
             document.getElementById('selectModeBtn').addEventListener('click', () => this.setMode('select'));
@@ -86,7 +88,7 @@
             this.filters = {
                 drops: true, cameras: true, existingCameras: true,
                 switches: true, nvrs: true, accessControl: true,
-                existingAccessControl: true, connections: true,
+                existingAccessControl: true, custom: true, connections: true,
                 fov: true, buildings: true
             };
 
@@ -105,6 +107,7 @@
             toggle('nvrs', 'filterNvrsBtn', pinsLayer, 'hide-nvrs');
             toggle('accessControl', 'filterAccessControlBtn', pinsLayer, 'hide-access-control');
             toggle('existingAccessControl', 'filterExistingAccessControlBtn', pinsLayer, 'hide-existing-access-control');
+            toggle('custom', 'filterCustomBtn', pinsLayer, 'hide-custom');
             toggle('connections', 'filterConnectionsBtn', connectionsLayer, 'hidden');
             toggle('fov', 'filterFovBtn', pinsLayer, 'hide-fov');
             toggle('buildings', 'filterBuildingsBtn', buildingsLayer, 'hidden');
@@ -112,7 +115,14 @@
 
         setupCallbacks() {
             this.mapManager.onPinPlacement = (type, x, y) => {
-                this.pinManager.createPin(type, x, y);
+                if (type === 'custom') {
+                    const data = this.pendingCustomData || {};
+                    this.pinManager.createPin(type, x, y, data);
+                    this.pendingCustomData = null;
+                    this.setMode('select');
+                } else {
+                    this.pinManager.createPin(type, x, y);
+                }
             };
 
             this.mapManager.onConnectionPointPlacement = (x, y) => {
@@ -197,6 +207,9 @@
             if (this.currentMode === 'add-building-rect' && mode !== 'add-building-rect') {
                 this.buildingManager.cancelRect();
             }
+            if (this.currentMode === 'add-custom' && mode !== 'add-custom') {
+                this.pendingCustomData = null;
+            }
 
             this.currentMode = mode;
             this.mapManager.setMode(mode);
@@ -208,6 +221,7 @@
                 'add-existing-camera': 'addExistingCameraBtn', 'add-nvr': 'addNvrBtn',
                 'add-access-control': 'addAccessControlBtn',
                 'add-existing-access-control': 'addExistingAccessControlBtn',
+                'add-custom': 'addCustomBtn',
                 'add-building': 'addBuildingBtn', 'add-building-rect': 'addBuildingRectBtn'
             };
 
@@ -250,6 +264,52 @@
                 this.renderPhaseFilters();
                 this.setMode('select');
             });
+        }
+
+        openCustomPinModal() {
+            const modal = document.getElementById('customPinModal');
+            const nameInput = document.getElementById('customPinNameInput');
+            const costInput = document.getElementById('customPinCostInput');
+            const colorInput = document.getElementById('customPinColorInput');
+            const confirmBtn = document.getElementById('customPinConfirm');
+            const cancelBtn = document.getElementById('customPinCancel');
+
+            nameInput.value = '';
+            costInput.value = 0;
+            colorInput.value = '#38bdf8';
+            modal.style.display = 'flex';
+            nameInput.focus();
+
+            const cleanup = () => {
+                modal.style.display = 'none';
+                confirmBtn.removeEventListener('click', onConfirm);
+                cancelBtn.removeEventListener('click', onCancel);
+                nameInput.removeEventListener('keydown', onKeydown);
+            };
+
+            const onConfirm = () => {
+                const name = nameInput.value.trim();
+                if (!name) { nameInput.focus(); return; }
+                this.pendingCustomData = {
+                    name,
+                    price: parseFloat(costInput.value) || 0,
+                    color: colorInput.value
+                };
+                cleanup();
+                this.setMode('add-custom');
+            };
+
+            const onCancel = () => cleanup();
+
+            const onKeydown = (e) => {
+                if (e.key === 'Enter') onConfirm();
+                if (e.key === 'Escape') onCancel();
+            };
+
+            confirmBtn.addEventListener('click', onConfirm);
+            cancelBtn.addEventListener('click', onCancel);
+            nameInput.addEventListener('keydown', onKeydown);
+            costInput.addEventListener('keydown', onKeydown);
         }
 
         saveProject() {
@@ -319,14 +379,16 @@
             const typeLabels = {
                 'camera': 'New Camera', 'existing-camera': 'Existing Camera',
                 'switch': 'Network Switch', 'nvr': 'NVR', 'drop': 'Network Drop',
-                'access-control': 'Access Control', 'existing-access-control': 'Existing Access Control'
+                'access-control': 'Access Control', 'existing-access-control': 'Existing Access Control',
+                'custom': 'Custom Item'
             };
 
             const rows = this.pinManager.pins.map(pin => {
                 const building = this.buildingManager.getBuildingAtPoint(pin.x, pin.y);
+                const typeLabel = pin.type === 'custom' ? (pin.name || 'Custom Item') : (typeLabels[pin.type] || pin.type);
                 return {
                     building: building ? building.name : '',
-                    type: typeLabels[pin.type] || pin.type,
+                    type: typeLabel,
                     name: pin.name, cost: (pin.price || 0) + (pin.installCost || 0), phase: pin.phase || ''
                 };
             });
@@ -410,7 +472,9 @@
 
                 const typeLabels = {
                     'camera': 'New Camera', 'existing-camera': 'Existing Camera',
-                    'switch': 'Network Switch', 'nvr': 'NVR', 'drop': 'Network Drop'
+                    'switch': 'Network Switch', 'nvr': 'NVR', 'drop': 'Network Drop',
+                    'access-control': 'Access Control', 'existing-access-control': 'Existing Access Control',
+                    'custom': 'Custom Item'
                 };
 
                 const drawPageTitle = (title, yPos) => {
@@ -590,7 +654,7 @@
                     if (y>pageH-55) { addThemedPage(); y=margin+10; }
                     y = drawSectionBar(bldgName, y+2);
                     const counts = {}; let bldgTotal=0;
-                    bldgPins.forEach(p => { const t=typeLabels[p.type]||p.type; if(!counts[t])counts[t]={qty:0,cost:0}; const pc=(p.price||0)+(p.installCost||0); counts[t].qty++; counts[t].cost+=pc; bldgTotal+=pc; });
+                    bldgPins.forEach(p => { const t = p.type === 'custom' ? (p.name || 'Custom Item') : (typeLabels[p.type]||p.type); if(!counts[t])counts[t]={qty:0,cost:0}; const pc=(p.price||0)+(p.installCost||0); counts[t].qty++; counts[t].cost+=pc; bldgTotal+=pc; });
                     tbl = drawTable(breakdownCols, Object.entries(counts).map(([type,d])=>[type,d.qty,fmt(d.cost)]), y);
                     tbl = drawTotalRow(tbl, 'Building Total', fmt(bldgTotal), {bold:true, topLine:true});
                     y = tbl.y + 6;
@@ -605,7 +669,7 @@
                     if (y>pageH-55) { addThemedPage(); y=margin+10; }
                     y = drawSectionBar(phaseName, y+2);
                     const counts = {}; let phaseTotal=0;
-                    phasePins.forEach(p => { const t=typeLabels[p.type]||p.type; if(!counts[t])counts[t]={qty:0,cost:0}; const pc=(p.price||0)+(p.installCost||0); counts[t].qty++; counts[t].cost+=pc; phaseTotal+=pc; });
+                    phasePins.forEach(p => { const t = p.type === 'custom' ? (p.name || 'Custom Item') : (typeLabels[p.type]||p.type); if(!counts[t])counts[t]={qty:0,cost:0}; const pc=(p.price||0)+(p.installCost||0); counts[t].qty++; counts[t].cost+=pc; phaseTotal+=pc; });
                     tbl = drawTable(breakdownCols, Object.entries(counts).map(([type,d])=>[type,d.qty,fmt(d.cost)]), y);
                     tbl = drawTotalRow(tbl, 'Phase Total', fmt(phaseTotal), {bold:true, topLine:true});
                     y = tbl.y + 6;

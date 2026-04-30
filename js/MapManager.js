@@ -103,7 +103,7 @@
 
         setMode(mode) {
             this.mode = mode;
-            this.container.classList.remove('pan-mode', 'add-drop-mode', 'add-camera-mode', 'add-connection-mode', 'add-switch-mode', 'add-existing-camera-mode', 'add-nvr-mode', 'add-building-mode', 'add-building-rect-mode', 'add-access-control-mode', 'add-existing-access-control-mode');
+            this.container.classList.remove('pan-mode', 'add-drop-mode', 'add-camera-mode', 'add-connection-mode', 'add-switch-mode', 'add-existing-camera-mode', 'add-nvr-mode', 'add-building-mode', 'add-building-rect-mode', 'add-access-control-mode', 'add-existing-access-control-mode', 'add-custom-mode');
             if (mode === 'pan') {
                 this.container.classList.add('pan-mode');
             } else if (mode === 'add-drop') {
@@ -122,6 +122,8 @@
                 this.container.classList.add('add-access-control-mode');
             } else if (mode === 'add-existing-access-control') {
                 this.container.classList.add('add-existing-access-control-mode');
+            } else if (mode === 'add-custom') {
+                this.container.classList.add('add-custom-mode');
             } else if (mode === 'add-building') {
                 this.container.classList.add('add-building-mode');
             } else if (mode === 'add-building-rect') {
@@ -217,7 +219,8 @@
                 'add-drop': 'drop', 'add-camera': 'camera',
                 'add-switch': 'switch', 'add-existing-camera': 'existing-camera',
                 'add-nvr': 'nvr', 'add-access-control': 'access-control',
-                'add-existing-access-control': 'existing-access-control'
+                'add-existing-access-control': 'existing-access-control',
+                'add-custom': 'custom'
             };
             if (pinModeMap[this.mode]) {
                 if (this.onPinPlacement) {

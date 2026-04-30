@@ -32,6 +32,14 @@
                 fovRangeRow: document.getElementById('fovRangeRow'),
                 pinPhase: document.getElementById('pinPhase'),
                 pinPhaseRow: document.getElementById('pinPhaseRow'),
+                customColor: document.getElementById('customColor'),
+                customColorRow: document.getElementById('customColorRow'),
+                customWidth: document.getElementById('customWidth'),
+                customWidthRow: document.getElementById('customWidthRow'),
+                customHeight: document.getElementById('customHeight'),
+                customHeightRow: document.getElementById('customHeightRow'),
+                customRotation: document.getElementById('customRotation'),
+                customRotationRow: document.getElementById('customRotationRow'),
                 deletePinBtn: document.getElementById('deletePinBtn'),
                 confirmModal: document.getElementById('confirmModal'),
                 confirmTitle: document.getElementById('confirmTitle'),
@@ -56,6 +64,10 @@
             this.elements.fovSpread.addEventListener('input', () => this.handleFovChange());
             this.elements.fovRange.addEventListener('input', () => this.handleFovChange());
             this.elements.pinPhase.addEventListener('change', () => this.handlePhaseChange());
+            this.elements.customColor.addEventListener('input', () => this.handleCustomColorChange());
+            this.elements.customWidth.addEventListener('change', () => this.handleCustomSizeChange());
+            this.elements.customHeight.addEventListener('change', () => this.handleCustomSizeChange());
+            this.elements.customRotation.addEventListener('input', () => this.handleCustomRotationChange());
             this.elements.deletePinBtn.addEventListener('click', () => this.handleDeleteClick());
             this.elements.confirmNo.addEventListener('click', () => this.hideConfirmModal());
 
@@ -97,6 +109,7 @@
             const nvrs = pins.filter(p => p.type === 'nvr');
             const accessControls = pins.filter(p => p.type === 'access-control');
             const existingAccessControls = pins.filter(p => p.type === 'existing-access-control');
+            const customs = pins.filter(p => p.type === 'custom');
 
             let html = '';
 
@@ -143,6 +156,11 @@
             if (existingAccessControls.length > 0) {
                 html += '<div class="pin-group-label" style="color: #22c55e; font-size: 0.75rem; margin-top: 0.5rem; margin-bottom: 0.25rem;">Existing Access Control</div>';
                 existingAccessControls.forEach(pin => { html += this.createPinListItem(pin); });
+            }
+
+            if (customs.length > 0) {
+                html += '<div class="pin-group-label" style="color: #38bdf8; font-size: 0.75rem; margin-top: 0.5rem; margin-bottom: 0.25rem;">Custom Items</div>';
+                customs.forEach(pin => { html += this.createPinListItem(pin); });
             }
 
             if (connections.length > 0) {
@@ -208,6 +226,7 @@
             else if (pin.type === 'existing-camera') typeLabel = `Existing Camera ($${pin.price})`;
             else if (pin.type === 'access-control') typeLabel = `Access Control ($${pin.price})`;
             else if (pin.type === 'existing-access-control') typeLabel = `Existing Access Control`;
+            else if (pin.type === 'custom') typeLabel = `Custom ($${pin.price || 0})`;
             else {
                 const total = (pin.price || 0) + (pin.installCost || 0);
                 typeLabel = pin.model ? `${pin.model} ($${total})` : `Camera ($${total})`;
@@ -249,6 +268,13 @@
                 iconSvg = `
                     <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;">
                         <rect x="3" y="2" width="18" height="20" rx="2" fill="#22c55e"/>
+                    </svg>
+                `;
+            } else if (pin.type === 'custom') {
+                const c = pin.color || '#38bdf8';
+                iconSvg = `
+                    <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                        <rect x="2" y="6" width="20" height="12" rx="3" fill="${c}"/>
                     </svg>
                 `;
             } else {
@@ -336,6 +362,10 @@
             this.elements.fovSpreadRow.style.display = 'none';
             this.elements.fovRangeRow.style.display = 'none';
             this.elements.pinPhaseRow.style.display = 'none';
+            this.elements.customColorRow.style.display = 'none';
+            this.elements.customWidthRow.style.display = 'none';
+            this.elements.customHeightRow.style.display = 'none';
+            this.elements.customRotationRow.style.display = 'none';
 
             this.elements.pinList.querySelectorAll('.pin-list-item, .connection-list-item, .building-list-item').forEach(item => {
                 const isSelected = item.dataset.id === building.id;
@@ -365,6 +395,12 @@
             this.elements.pinPhaseRow.style.display = 'block';
             this.updatePhaseOptions(pin);
 
+            // Default: hide custom-pin rows; enable for type==='custom' below
+            this.elements.customColorRow.style.display = 'none';
+            this.elements.customWidthRow.style.display = 'none';
+            this.elements.customHeightRow.style.display = 'none';
+            this.elements.customRotationRow.style.display = 'none';
+
             if (CMT.isCameraType(pin.type)) {
                 this.elements.cameraModelRow.style.display = pin.type === 'camera' ? 'block' : 'none';
                 this.elements.cameraPriceRow.style.display = 'block';
@@ -393,6 +429,23 @@
                 this.elements.fovAngleRow.style.display = 'none';
                 this.elements.fovSpreadRow.style.display = 'none';
                 this.elements.fovRangeRow.style.display = 'none';
+            } else if (pin.type === 'custom') {
+                this.elements.cameraModelRow.style.display = 'none';
+                this.elements.cameraPriceRow.style.display = 'block';
+                this.elements.installCostRow.style.display = 'none';
+                this.elements.linkedDropRow.style.display = 'none';
+                this.elements.fovAngleRow.style.display = 'none';
+                this.elements.fovSpreadRow.style.display = 'none';
+                this.elements.fovRangeRow.style.display = 'none';
+                this.elements.customColorRow.style.display = 'block';
+                this.elements.customWidthRow.style.display = 'block';
+                this.elements.customHeightRow.style.display = 'block';
+                this.elements.customRotationRow.style.display = 'block';
+                this.elements.cameraPrice.value = pin.price;
+                this.elements.customColor.value = pin.color || '#38bdf8';
+                this.elements.customWidth.value = pin.width || 60;
+                this.elements.customHeight.value = pin.height || 40;
+                this.elements.customRotation.value = pin.rotation || 0;
             } else {
                 this.elements.cameraModelRow.style.display = 'none';
                 this.elements.cameraPriceRow.style.display = 'none';
@@ -432,6 +485,10 @@
             this.elements.fovSpreadRow.style.display = 'none';
             this.elements.fovRangeRow.style.display = 'none';
             this.elements.pinPhaseRow.style.display = 'none';
+            this.elements.customColorRow.style.display = 'none';
+            this.elements.customWidthRow.style.display = 'none';
+            this.elements.customHeightRow.style.display = 'none';
+            this.elements.customRotationRow.style.display = 'none';
 
             this.elements.pinList.querySelectorAll('.pin-list-item, .connection-list-item, .building-list-item').forEach(item => {
                 const isSelected = item.dataset.id === connection.id;
@@ -570,6 +627,30 @@
             if (!this.currentSelection || this.currentSelection.type !== 'pin') return;
             const value = this.elements.pinPhase.value || null;
             this.pinManager.updatePin(this.currentSelection.data.id, { phase: value });
+        }
+
+        handleCustomColorChange() {
+            if (!this.currentSelection || this.currentSelection.type !== 'pin') return;
+            if (this.currentSelection.data.type !== 'custom') return;
+            this.pinManager.updatePin(this.currentSelection.data.id, {
+                color: this.elements.customColor.value
+            });
+        }
+
+        handleCustomSizeChange() {
+            if (!this.currentSelection || this.currentSelection.type !== 'pin') return;
+            if (this.currentSelection.data.type !== 'custom') return;
+            const w = Math.max(10, parseInt(this.elements.customWidth.value, 10) || 60);
+            const h = Math.max(10, parseInt(this.elements.customHeight.value, 10) || 40);
+            this.pinManager.updatePin(this.currentSelection.data.id, { width: w, height: h });
+        }
+
+        handleCustomRotationChange() {
+            if (!this.currentSelection || this.currentSelection.type !== 'pin') return;
+            if (this.currentSelection.data.type !== 'custom') return;
+            let r = parseInt(this.elements.customRotation.value, 10) || 0;
+            r = ((r % 360) + 360) % 360;
+            this.pinManager.updatePin(this.currentSelection.data.id, { rotation: r });
         }
 
         handleDeleteClick() {

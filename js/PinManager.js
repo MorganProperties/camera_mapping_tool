@@ -19,6 +19,7 @@
             this.nvrCounter = 0;
             this.accessControlCounter = 0;
             this.existingAccessControlCounter = 0;
+            this.customCounter = 0;
 
             this.onPinSelect = null;
             this.onPinsChange = null;
@@ -66,6 +67,9 @@
             } else if (type === 'existing-access-control') {
                 this.existingAccessControlCounter++;
                 name = data.name || `ExAC-${this.existingAccessControlCounter}`;
+            } else if (type === 'custom') {
+                this.customCounter++;
+                name = data.name || `Custom-${this.customCounter}`;
             }
 
             const defaultPrice = type === 'existing-camera' ? 0
@@ -73,6 +77,7 @@
                 : type === 'switch' ? CMT.DEFAULT_SWITCH_PRICE
                 : type === 'nvr' ? CMT.DEFAULT_NVR_PRICE
                 : type === 'access-control' ? CMT.DEFAULT_ACCESS_CONTROL_PRICE
+                : type === 'custom' ? 0
                 : CMT.DEFAULT_CAMERA_PRICE;
 
             const pin = {
@@ -90,7 +95,12 @@
                 // FOV properties for cameras
                 fovAngle: data.fovAngle || 0,
                 fovSpread: data.fovSpread || 60,
-                fovRange: data.fovRange || 100
+                fovRange: data.fovRange || 100,
+                // Custom-pin properties
+                color: data.color || '#38bdf8',
+                width: data.width || 60,
+                height: data.height || 40,
+                rotation: data.rotation || 0
             };
 
             this.pins.push(pin);
@@ -104,6 +114,7 @@
             const element = document.createElement('div');
             const isCamera = CMT.isCameraType(pin.type);
             const isAC = CMT.isAccessControlType(pin.type);
+            const isCustom = pin.type === 'custom';
             if (isCamera) {
                 element.className = 'pin camera-pin';
                 if (pin.type === 'existing-camera') element.classList.add('existing-camera-pin');
@@ -114,6 +125,8 @@
             } else if (isAC) {
                 element.className = 'pin access-control-pin';
                 if (pin.type === 'existing-access-control') element.classList.add('existing-access-control-pin');
+            } else if (isCustom) {
+                element.className = 'pin custom-pin';
             } else {
                 element.className = 'pin';
             }
@@ -123,24 +136,41 @@
             element.style.top = `${pin.y}px`;
             element.style.setProperty('--pin-scale', pin.pinScale || 1);
 
-            // Add FOV cone for cameras
-            if (isCamera) {
-                const fovCone = this.createFovCone(pin);
-                element.appendChild(fovCone);
+            if (isCustom) {
+                element.style.width = `${pin.width}px`;
+                element.style.height = `${pin.height}px`;
+
+                const rect = document.createElement('div');
+                rect.className = 'custom-pin-rect';
+                rect.style.backgroundColor = pin.color;
+                rect.style.transform = `rotate(${pin.rotation || 0}deg)`;
+
+                const text = document.createElement('span');
+                text.className = 'custom-pin-text';
+                text.textContent = pin.name;
+                rect.appendChild(text);
+
+                element.appendChild(rect);
+            } else {
+                // Add FOV cone for cameras
+                if (isCamera) {
+                    const fovCone = this.createFovCone(pin);
+                    element.appendChild(fovCone);
+                }
+
+                const icon = this.createPinIcon(pin.type, pin.model);
+                element.appendChild(icon);
+
+                // Apply rotation to camera icon based on fovAngle
+                if (isCamera && !pin.model) {
+                    icon.style.transform = `rotate(${pin.fovAngle - 90}deg)`;
+                }
+
+                const label = document.createElement('div');
+                label.className = 'pin-label';
+                label.textContent = pin.name;
+                element.appendChild(label);
             }
-
-            const icon = this.createPinIcon(pin.type, pin.model);
-            element.appendChild(icon);
-
-            // Apply rotation to camera icon based on fovAngle
-            if (isCamera && !pin.model) {
-                icon.style.transform = `rotate(${pin.fovAngle - 90}deg)`;
-            }
-
-            const label = document.createElement('div');
-            label.className = 'pin-label';
-            label.textContent = pin.name;
-            element.appendChild(label);
 
             element.addEventListener('mousedown', (e) => this.handlePinMouseDown(e, pin));
             element.addEventListener('click', (e) => {
@@ -152,12 +182,66 @@
             bounds.className = 'pin-bounds';
             element.appendChild(bounds);
 
-            const resizeHandle = document.createElement('div');
-            resizeHandle.className = 'pin-resize-handle';
-            resizeHandle.addEventListener('mousedown', (e) => this.handleResizeDragStart(e, pin));
-            element.appendChild(resizeHandle);
+            if (isCustom) {
+                const resizeHandle = document.createElement('div');
+                resizeHandle.className = 'pin-resize-handle custom-resize-handle';
+                resizeHandle.addEventListener('mousedown', (e) => this.handleCustomResizeDragStart(e, pin));
+                element.appendChild(resizeHandle);
+
+                const rotateHandle = document.createElement('div');
+                rotateHandle.className = 'custom-rotate-handle';
+                rotateHandle.addEventListener('mousedown', (e) => this.handleCustomRotateDragStart(e, pin));
+                element.appendChild(rotateHandle);
+            } else {
+                const resizeHandle = document.createElement('div');
+                resizeHandle.className = 'pin-resize-handle';
+                resizeHandle.addEventListener('mousedown', (e) => this.handleResizeDragStart(e, pin));
+                element.appendChild(resizeHandle);
+            }
 
             this.pinsLayer.appendChild(element);
+        }
+
+        handleCustomResizeDragStart(e, pin) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const element = this.getPinElement(pin.id);
+            if (!element) return;
+
+            element.classList.add('resizing');
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startW = pin.width;
+            const startH = pin.height;
+            const mapScale = this.mapManager.scale;
+
+            const onMove = (moveEvent) => {
+                const dx = (moveEvent.clientX - startX) / mapScale;
+                const dy = (moveEvent.clientY - startY) / mapScale;
+                pin.width = Math.max(10, Math.round((startW + dx * 2)));
+                pin.height = Math.max(10, Math.round((startH + dy * 2)));
+                element.style.width = `${pin.width}px`;
+                element.style.height = `${pin.height}px`;
+
+                if (this.selectedPin && this.selectedPin.id === pin.id) {
+                    const wInput = document.getElementById('customWidth');
+                    const hInput = document.getElementById('customHeight');
+                    if (wInput) wInput.value = pin.width;
+                    if (hInput) hInput.value = pin.height;
+                }
+            };
+
+            const onUp = () => {
+                element.classList.remove('resizing');
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+                this.notifyChange();
+            };
+
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
         }
 
         createFovCone(pin) {
@@ -359,6 +443,42 @@
 
             const onUp = () => {
                 element.classList.remove('resizing');
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+                this.notifyChange();
+            };
+
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        }
+
+        handleCustomRotateDragStart(e, pin) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const element = this.getPinElement(pin.id);
+            if (!element) return;
+
+            const rect = element.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const rectInner = element.querySelector('.custom-pin-rect');
+
+            const onMove = (moveEvent) => {
+                const dx = moveEvent.clientX - cx;
+                const dy = moveEvent.clientY - cy;
+                let angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+                if (angle < 0) angle += 360;
+                pin.rotation = Math.round(angle) % 360;
+                if (rectInner) rectInner.style.transform = `rotate(${pin.rotation}deg)`;
+
+                if (this.selectedPin && this.selectedPin.id === pin.id) {
+                    const rotInput = document.getElementById('customRotation');
+                    if (rotInput) rotInput.value = pin.rotation;
+                }
+            };
+
+            const onUp = () => {
                 document.removeEventListener('mousemove', onMove);
                 document.removeEventListener('mouseup', onUp);
                 this.notifyChange();
@@ -578,6 +698,32 @@
                 if (element) {
                     const label = element.querySelector('.pin-label');
                     if (label) label.textContent = pin.name;
+                    const customText = element.querySelector('.custom-pin-text');
+                    if (customText) customText.textContent = pin.name;
+                }
+            }
+
+            if (updates.color !== undefined) {
+                const el = this.getPinElement(id);
+                if (el) {
+                    const rect = el.querySelector('.custom-pin-rect');
+                    if (rect) rect.style.backgroundColor = pin.color;
+                }
+            }
+
+            if (updates.width !== undefined || updates.height !== undefined) {
+                const el = this.getPinElement(id);
+                if (el && pin.type === 'custom') {
+                    el.style.width = `${pin.width}px`;
+                    el.style.height = `${pin.height}px`;
+                }
+            }
+
+            if (updates.rotation !== undefined) {
+                const el = this.getPinElement(id);
+                if (el) {
+                    const rect = el.querySelector('.custom-pin-rect');
+                    if (rect) rect.style.transform = `rotate(${pin.rotation || 0}deg)`;
                 }
             }
 
@@ -659,6 +805,7 @@
                 nvrCounter: this.nvrCounter,
                 accessControlCounter: this.accessControlCounter,
                 existingAccessControlCounter: this.existingAccessControlCounter,
+                customCounter: this.customCounter,
                 defaultPinScale: CMT.defaultPinScale
             };
         }
@@ -695,6 +842,7 @@
             this.nvrCounter = state.nvrCounter || this.pins.filter(p => p.type === 'nvr').length;
             this.accessControlCounter = state.accessControlCounter || this.pins.filter(p => p.type === 'access-control').length;
             this.existingAccessControlCounter = state.existingAccessControlCounter || this.pins.filter(p => p.type === 'existing-access-control').length;
+            this.customCounter = state.customCounter || this.pins.filter(p => p.type === 'custom').length;
 
             if (state.defaultPinScale !== undefined) {
                 CMT.defaultPinScale = state.defaultPinScale;
@@ -714,6 +862,7 @@
             this.nvrCounter = 0;
             this.accessControlCounter = 0;
             this.existingAccessControlCounter = 0;
+            this.customCounter = 0;
             CMT.defaultPinScale = 1;
             this.notifyChange();
         }

@@ -84,6 +84,7 @@
             const nvrs = this.pins.filter(p => p.type === 'nvr');
             const accessControls = this.pins.filter(p => p.type === 'access-control');
             const existingAccessControls = this.pins.filter(p => p.type === 'existing-access-control');
+            const customs = this.pins.filter(p => p.type === 'custom');
             const antennaCount = this.getAntennaCount();
 
             let cameraTotal = 0;
@@ -98,7 +99,10 @@
             let accessControlTotal = 0;
             accessControls.forEach(a => { accessControlTotal += a.price || 0; });
 
-            const equipmentTotal = cameraTotal + switchTotal + nvrTotal + accessControlTotal;
+            let customTotal = 0;
+            customs.forEach(c => { customTotal += c.price || 0; });
+
+            const equipmentTotal = cameraTotal + switchTotal + nvrTotal + accessControlTotal + customTotal;
 
             this.elements.cameraCount.textContent = cameras.length;
             this.elements.existingCameraCount.textContent = existingCameras.length;
@@ -120,6 +124,9 @@
             }
             if (accessControls.length > 0) {
                 breakdownHTML += `<div class="breakdown-item"><span>Access Control x${accessControls.length}</span><span>$${accessControlTotal}</span></div>`;
+            }
+            if (customs.length > 0) {
+                breakdownHTML += `<div class="breakdown-item"><span>Custom x${customs.length}</span><span>$${customTotal}</span></div>`;
             }
             this.elements.budgetBreakdown.innerHTML = breakdownHTML;
 

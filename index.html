@@ -22,6 +22,7 @@
         <button id="addNvrBtn" class="toolbar-btn">Add NVR</button>
         <button id="addAccessControlBtn" class="toolbar-btn">Add Access Control</button>
         <button id="addExistingAccessControlBtn" class="toolbar-btn">Add Existing AC</button>
+        <button id="addCustomBtn" class="toolbar-btn">Add Custom Pin</button>
         <button id="addBuildingBtn" class="toolbar-btn">Add Building</button>
         <button id="addBuildingRectBtn" class="toolbar-btn">Add Building (Rect)</button>
         <div class="mode-toggle">
@@ -38,6 +39,7 @@
             <button id="filterNvrsBtn" class="toolbar-btn filter-btn active" data-filter="nvrs">NVRs</button>
             <button id="filterAccessControlBtn" class="toolbar-btn filter-btn active" data-filter="access-control">AC</button>
             <button id="filterExistingAccessControlBtn" class="toolbar-btn filter-btn active" data-filter="existing-access-control">Existing AC</button>
+            <button id="filterCustomBtn" class="toolbar-btn filter-btn active" data-filter="custom">Custom</button>
             <button id="filterConnectionsBtn" class="toolbar-btn filter-btn active" data-filter="connections">Connections</button>
             <button id="filterFovBtn" class="toolbar-btn filter-btn active" data-filter="fov">FOV</button>
             <button id="filterBuildingsBtn" class="toolbar-btn filter-btn active" data-filter="buildings">Buildings</button>
@@ -123,6 +125,22 @@
                     <div class="property-row" id="fovRangeRow" style="display: none;">
                         <label for="fovRange">View Range (pixels):</label>
                         <input type="number" id="fovRange" min="20" max="500" value="100">
+                    </div>
+                    <div class="property-row" id="customColorRow" style="display: none;">
+                        <label for="customColor">Color:</label>
+                        <input type="color" id="customColor" value="#38bdf8">
+                    </div>
+                    <div class="property-row" id="customWidthRow" style="display: none;">
+                        <label for="customWidth">Width (px):</label>
+                        <input type="number" id="customWidth" min="10" value="60">
+                    </div>
+                    <div class="property-row" id="customHeightRow" style="display: none;">
+                        <label for="customHeight">Height (px):</label>
+                        <input type="number" id="customHeight" min="10" value="40">
+                    </div>
+                    <div class="property-row" id="customRotationRow" style="display: none;">
+                        <label for="customRotation">Rotation (°):</label>
+                        <input type="number" id="customRotation" min="0" max="360" value="0">
                     </div>
                     <button id="deletePinBtn" class="delete-btn">Delete</button>
                 </div>
@@ -225,6 +243,28 @@
             <div class="modal-actions">
                 <button id="confirmYes" class="modal-btn confirm">Yes</button>
                 <button id="confirmNo" class="modal-btn cancel">No</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="customPinModal" style="display: none;">
+        <div class="modal-content">
+            <h3>New Custom Pin</h3>
+            <div class="property-row">
+                <label for="customPinNameInput">Name:</label>
+                <input type="text" id="customPinNameInput" placeholder="e.g. EV Charger" autocomplete="off" />
+            </div>
+            <div class="property-row">
+                <label for="customPinCostInput">Cost ($):</label>
+                <input type="number" id="customPinCostInput" min="0" value="0" />
+            </div>
+            <div class="property-row">
+                <label for="customPinColorInput">Color:</label>
+                <input type="color" id="customPinColorInput" value="#38bdf8" />
+            </div>
+            <div class="modal-actions">
+                <button id="customPinConfirm" class="modal-btn confirm">Place</button>
+                <button id="customPinCancel" class="modal-btn cancel">Cancel</button>
             </div>
         </div>
     </div>
